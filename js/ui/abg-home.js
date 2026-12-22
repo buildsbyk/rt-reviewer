@@ -2,7 +2,7 @@
 function home(){
  Q=null;
  const weak=Object.entries(S.missed).sort((a,b)=>b[1]-a[1]).slice(0,3);
- $.innerHTML=`<button onclick="landing()">← All topics</button><h1 style="margin-top:12px">Arterial Blood Gas</h1><p class="sub">Interpretation practice</p>
+ $.innerHTML=`<button onclick="abgClusters()">← Lessons</button><h1 style="margin-top:12px">Arterial Blood Gas</h1><p class="sub">Interpretation practice</p>
  <div class="warn">Draft for review by a licensed RT or instructor. Reference ranges used: pH 7.35 to 7.45, PaCO₂ 35 to 45 mmHg, HCO₃⁻ 22 to 26 mEq/L. Practice tool only.</div>
  ${Object.entries(LV).map(([k,v])=>`<div class="card"><div class="row"><h2>${v.name}</h2><span class="note">${v.n} questions</span></div>
   <p class="sub">${v.d} Pass mark ${PASS*100}%.</p>
