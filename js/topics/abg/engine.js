@@ -38,8 +38,8 @@ function explain(x,c,h,p){
   "partially compensated":"Both PaCO₂ and HCO₃⁻ are abnormal but the pH is still off, so compensation is under way but incomplete.",
   "fully compensated":"Both are abnormal and the pH is back in range. A pH below 7.40 points to an acidosis as the primary problem, and above 7.40 to an alkalosis."}[x.state];
  return `<b>1.</b> pH ${p.toFixed(2)} shows ${a}.<br><b>2.</b> PaCO₂ ${c} mmHg is ${cs} (normal 35 to 45).<br><b>3.</b> HCO₃⁻ ${h} mEq/L is ${hs} (normal 22 to 26).<br><b>4.</b> ${tail}`}
-function build(lvl){
- const R=rng(lvl==="basic"?11:22);let T=[];
+function build(lvl,seed){
+ const R=rng(seed||(lvl==="basic"?11:22));let T=[];
  if(lvl==="basic"){TYPES.forEach(t=>{for(let i=0;i<3;i++)T.push([t,"uncompensated"])});for(let i=0;i<3;i++)T.push(["Normal",""])}
  else{TYPES.forEach(t=>STATES.forEach(s=>{T.push([t,s],[t,s])}));T.push(["Normal",""],["Normal",""]);for(let i=0;i<4;i++)T.push([TYPES[Math.floor(R()*4)],"fully compensated"])}
  const pool=[];TYPES.forEach(t=>(lvl==="basic"?["uncompensated"]:STATES).forEach(s=>pool.push({type:t,state:s})));pool.push({type:"Normal",state:""});
@@ -48,4 +48,4 @@ function build(lvl){
   const v=sample(t,s,lvl,R),x={type:t,state:s},ans=lab(x,lvl);
   const others=all.filter(l=>l!==ans),same=shuffle(others.filter(l=>l.startsWith(t)),R),rest=shuffle(others.filter(l=>!l.startsWith(t)),R);
   const d=[same[0],...rest].filter(Boolean).slice(0,3);
-  return{...v,ans,opts:shuffle([ans,...d],R),exp:explain(x,v.c,v.h,v.p)}})}
+  return{ans,opts:shuffle([ans,...d],R),exp:explain(x,v.c,v.h,v.p),stem:`<p>Interpret this ABG${lvl==="basic"?"":", including compensation"}.</p><div class="vals"><div>pH<b>${v.p.toFixed(2)}</b></div><div>PaCO₂<b>${v.c}</b>mmHg</div><div>HCO₃⁻<b>${v.h}</b>mEq/L</div></div>`}})}
