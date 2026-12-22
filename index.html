@@ -1,131 +1,23 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<title>ABG Board Review</title>
-<meta name="claude:search" content="A practice web app for respiratory therapy students reviewing arterial blood gas interpretation. Pick a level, answer multiple-choice ABG cases, read the step-by-step explanation, and see weak spots. Looks like a clean quiz app with locked levels.">
+<html lang="en"><head><meta charset="utf-8"
+<<title>RT Board Review</title>
+<meta name="claude:search" content="A practice web app for respiratory therapy board exam review. A landing page lists topic cards, and the available topic, arterial blood gas interpretation, has locked difficulty levels with multiple-choice cases, step-by-step explanations and weak-spot tracking. Looks like a clean quiz app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>
-:root{--bg:#f4f6f3;--card:#fff;--ink:#1c2a26;--mute:#5b6a65;--acc:#0f766e;--accfg:#fff;--ok:#15803d;--bad:#b91c1c;--line:#dce2de;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1614;--card:#18221f;--ink:#e8efec;--mute:#9aaca5;--acc:#2dd4bf;--accfg:#06201c;--ok:#4ade80;--bad:#f87171;--line:#2a3733;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1614;--card:#18221f;--ink:#e8efec;--mute:#9aaca5;--acc:#2dd4bf;--accfg:#06201c;--ok:#4ade80;--bad:#f87171;--line:#2a3733;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0}
-.sub,.note{color:var(--mute);font-size:.9rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
-button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
-button:disabled{opacity:.5;cursor:not-allowed}
-.vals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.vals div{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
-.vals b{display:block;font-size:1.3rem}
-.opt{display:block;width:100%;text-align:left;margin:8px 0}
-.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}
-.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card))}
-.exp{border-left:3px solid var(--acc);padding:4px 12px;margin:12px 0;font-size:.95rem}
-.bar{height:6px;background:var(--line);border-radius:3px;margin:8px 0 14px}.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
-.warn{background:color-mix(in srgb,var(--acc) 12%,var(--card));border-radius:10px;padding:10px 12px;font-size:.88rem;margin:12px 0}
-.big{font-size:2.4rem;font-weight:700}
-a,.link{color:var(--acc);background:none;border:0;padding:0;text-decoration:underline}
-</style></head>
+<link rel="stylesheet" href="css/styles.css">
+</head>
 <body><main id="app"></main>
-<script>
-const TYPES=["Respiratory acidosis","Respiratory alkalosis","Metabolic acidosis","Metabolic alkalosis"];
-const STATES=["uncompensated","partially compensated","fully compensated"];
-const PASS=0.8;
-const LV={basic:{name:"Basic",n:15,d:"Normal ranges and single, uncompensated disorders."},
- intermediate:{name:"Intermediate",n:30,d:"Adds partial and full compensation."}};
-function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const phOf=(c,h)=>Math.round((6.1+Math.log10(h/(0.03*c)))*100)/100;
-function classify(p,c,h){
- if(p<7.35){
-  if(c>45&&h<22)return null;
-  if(c>45)return{type:"Respiratory acidosis",state:h>26?"partially compensated":"uncompensated"};
-  if(h<22)return{type:"Metabolic acidosis",state:c<35?"partially compensated":"uncompensated"};
-  return null}
- if(p>7.45){
-  if(c<35&&h>26)return null;
-  if(c<35)return{type:"Respiratory alkalosis",state:h<22?"partially compensated":"uncompensated"};
-  if(h>26)return{type:"Metabolic alkalosis",state:c>45?"partially compensated":"uncompensated"};
-  return null}
- if(c>=35&&c<=45&&h>=22&&h<=26)return{type:"Normal",state:""};
- if(p<7.36||p>7.44||Math.abs(p-7.4)<0.01)return null;
- const lo=p<7.4;
- if(c>45&&h>26)return{type:lo?"Respiratory acidosis":"Metabolic alkalosis",state:"fully compensated"};
- if(c<35&&h<22)return{type:lo?"Metabolic acidosis":"Respiratory alkalosis",state:"fully compensated"};
- return null}
-function sample(t,s,lvl,R){
- for(let k=0;k<60000;k++){
-  const c=15+Math.floor(R()*66),h=8+Math.floor(R()*38),p=phOf(c,h),x=classify(p,c,h);
-  if(!x||x.type!==t||x.state!==s)continue;
-  if(lvl==="basic"){
-   if(t==="Normal"){if(!(c>=38&&c<=42&&h>=23&&h<=25))continue}
-   else if(t.startsWith("Resp")){if(!((c>=50||c<=30)&&h>=23&&h<=25))continue}
-   else if(!((h>=30||h<=19)&&c>=37&&c<=43))continue}
-  return{p,c,h}}
- return null}
-function shuffle(a,R){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const lab=(l,lvl)=>l.type==="Normal"?"Normal":lvl==="basic"?l.type:l.type+", "+l.state;
-function explain(x,c,h,p){
- const a=p<7.35?"acidemia (below 7.35)":p>7.45?"alkalemia (above 7.45)":"in the normal range (7.35 to 7.45)";
- const cs=c>45?"high":c<35?"low":"normal",hs=h>26?"high":h<22?"low":"normal";
- const tail={"":"All three values are normal.",
-  "uncompensated":"Only one of PaCO₂ or HCO₃⁻ is abnormal, and it matches the pH. The other system has not compensated yet.",
-  "partially compensated":"Both PaCO₂ and HCO₃⁻ are abnormal but the pH is still off, so compensation is under way but incomplete.",
-  "fully compensated":"Both are abnormal and the pH is back in range. A pH below 7.40 points to an acidosis as the primary problem, and above 7.40 to an alkalosis."}[x.state];
- return `<b>1.</b> pH ${p.toFixed(2)} shows ${a}.<br><b>2.</b> PaCO₂ ${c} mmHg is ${cs} (normal 35 to 45).<br><b>3.</b> HCO₃⁻ ${h} mEq/L is ${hs} (normal 22 to 26).<br><b>4.</b> ${tail}`}
-function build(lvl){
- const R=rng(lvl==="basic"?11:22);let T=[];
- if(lvl==="basic"){TYPES.forEach(t=>{for(let i=0;i<3;i++)T.push([t,"uncompensated"])});for(let i=0;i<3;i++)T.push(["Normal",""])}
- else{TYPES.forEach(t=>STATES.forEach(s=>{T.push([t,s],[t,s])}));T.push(["Normal",""],["Normal",""]);for(let i=0;i<4;i++)T.push([TYPES[Math.floor(R()*4)],"fully compensated"])}
- const pool=[];TYPES.forEach(t=>(lvl==="basic"?["uncompensated"]:STATES).forEach(s=>pool.push({type:t,state:s})));pool.push({type:"Normal",state:""});
- const all=[...new Set(pool.map(l=>lab(l,lvl)))];
- return shuffle(T,R).map(([t,s])=>{
-  const v=sample(t,s,lvl,R),x={type:t,state:s},ans=lab(x,lvl);
-  const others=all.filter(l=>l!==ans),same=shuffle(others.filter(l=>l.startsWith(t)),R),rest=shuffle(others.filter(l=>!l.startsWith(t)),R);
-  const d=[same[0],...rest].filter(Boolean).slice(0,3);
-  return{...v,ans,opts:shuffle([ans,...d],R),exp:explain(x,v.c,v.h,v.p)}})}
-let S={best:{},missed:{},attempts:[],rev:false};
-try{const j=localStorage.getItem("abgreview");if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
-const save=()=>{try{localStorage.setItem("abgreview",JSON.stringify(S))}catch(e){}};
-const open=l=>S.rev||l==="basic"||(S.best.basic||0)>=PASS;
-const $=document.getElementById("app");
-let Q=null;
-function home(){
- Q=null;
- const weak=Object.entries(S.missed).sort((a,b)=>b[1]-a[1]).slice(0,3);
- $.innerHTML=`<h1>ABG Board Review</h1><p class="sub">Arterial blood gas interpretation practice</p>
- <div class="warn">Draft for review by a licensed RT or instructor. Reference ranges used: pH 7.35 to 7.45, PaCO₂ 35 to 45 mmHg, HCO₃⁻ 22 to 26 mEq/L. Practice tool only.</div>
- ${Object.entries(LV).map(([k,v])=>`<div class="card"><div class="row"><h2>${v.name}</h2><span class="note">${v.n} questions</span></div>
-  <p class="sub">${v.d} Pass mark ${PASS*100}%.</p>
-  <div class="row"><span class="note">${S.best[k]!=null?"Best: "+Math.round(S.best[k]*100)+"%":"Not attempted"}</span>
-  <button class="p" ${open(k)?"":"disabled"} onclick="start('${k}')">${open(k)?"Start":"Locked: pass Basic first"}</button></div></div>`).join("")}
- <div class="card" style="opacity:.7"><div class="row"><h2>Expert</h2><span class="note">50 questions</span></div><p class="sub">Mixed disorders, anion gap and clinical cases. Coming next.</p></div>
- ${weak.length?`<div class="card"><h2>Weak spots</h2><p class="sub">${weak.map(([k,n])=>`${k} (${n} missed)`).join("<br>")}</p></div>`:""}
- <p class="note"><button class="link" onclick="S.rev=!S.rev;save();home()">${S.rev?"Turn off":"Turn on"} reviewer mode</button> (unlocks all levels)</p>`}
-function start(l){Q={l,qs:build(l),i:0,score:0,t0:Date.now(),done:false};show()}
-function show(){
- const q=Q.qs[Q.i],n=Q.qs.length;
- $.innerHTML=`<div class="row"><button onclick="home()">Exit</button><span class="note">${LV[Q.l].name} · ${Q.i+1} of ${n}</span></div>
- <div class="bar"><i style="width:${Q.i/n*100}%"></i></div>
- <div class="card"><p>Interpret this ABG${Q.l==="basic"?"":", including compensation"}.</p>
- <div class="vals"><div>pH<b>${q.p.toFixed(2)}</b></div><div>PaCO₂<b>${q.c}</b>mmHg</div><div>HCO₃⁻<b>${q.h}</b>mEq/L</div></div>
- ${q.opts.map((o,i)=>`<button class="opt" onclick="pick(${i})">${o}</button>`).join("")}
- <div id="fb"></div></div>`}
-function pick(i){
- const q=Q.qs[Q.i];if(q.done)return;q.done=true;
- const ok=q.opts[i]===q.ans;if(ok)Q.score++;else S.missed[q.ans]=(S.missed[q.ans]||0)+1;
- document.querySelectorAll(".opt").forEach((b,j)=>{b.disabled=true;if(q.opts[j]===q.ans)b.classList.add("ok");else if(j===i)b.classList.add("bad")});
- const last=Q.i===Q.qs.length-1;
- document.getElementById("fb").innerHTML=`<p><b>${ok?"Correct.":"Not quite. Answer: "+q.ans}</b></p><div class="exp">${q.exp}</div><button class="p" onclick="next()">${last?"See results":"Next"}</button>`}
-function next(){Q.i++;if(Q.i>=Q.qs.length)return finish();show()}
-function finish(){
- const n=Q.qs.length,sc=Q.score/n,pass=sc>=PASS,secs=Math.round((Date.now()-Q.t0)/1000);
- S.best[Q.l]=Math.max(S.best[Q.l]||0,sc);S.attempts.push({l:Q.l,s:Q.score,n,secs,d:new Date().toISOString().slice(0,10)});save();
- $.innerHTML=`<div class="card" style="text-align:center"><p class="sub">${LV[Q.l].name} result</p><div class="big">${Q.score}/${n}</div>
- <p>${Math.round(sc*100)}% · ${pass?"Passed":"Pass mark is "+PASS*100+"%"}</p>
- <p class="sub">${pass&&Q.l==="basic"?"Intermediate is now unlocked.":pass?"Nice work.":"Review the explanations and try again."}</p>
- <div class="row" style="justify-content:center"><button onclick="start('${Q.l}')">Retry</button><button class="p" onclick="home()">Home</button></div></div>`}
+<script src="js/config.js"></script>
+<script src="js/topics/abg/engine.js"></script>
+<script src="js/state.js"></script>
+<script src="js/ui/quiz.js"></script>
+<script src="js/ui/abg-home.js"></script>
+<script src="js/ui/landing.js"></script>
+<script src="js/main.js"></script>
+</body></html>
+
+')">Retry</button><button class="p" onclick="home()">Home</button></div></div>`}
+home();
+</script></body></html>
+)">Retry</button><button class="p" onclick="home()">Home</button></div></div>`}
 home();
 </script></body></html>
