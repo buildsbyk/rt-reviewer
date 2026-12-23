@@ -1,5 +1,4 @@
 // Landing, cluster, topic and lesson screens
-(function(){})();
 const LV=["basic","intermediate","expert"],LVN={basic:"Basic",intermediate:"Intermediate",expert:"Expert"};
 const pass=k=>(S.best[k]||0)>=PASS;
 const unlocked=(id,l)=>S.rev||l==="basic"||(l==="intermediate"&&pass(id+".basic"))||(l==="expert"&&pass(id+".intermediate"));
