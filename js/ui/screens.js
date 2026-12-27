@@ -19,7 +19,7 @@ function cluster(ci){
  <button class="p" ${all||S.rev?"":"disabled"} onclick="clusterExam(${ci})">${all||S.rev?"Start":"Locked"}</button></div>`}
 function clusterExam(ci){
  const c=REG[ci],R=rng(900+ci);
- startQuiz({key:"x"+ci,title:c.name+" exam",back:()=>cluster(ci),make:()=>shuffle(c.topics.flatMap(([id])=>{const t=TOPIC[id];if(!t)return[];const pool=LV.flatMap(l=>t.exams[l]?t.exams[l].make():[]);return shuffle(pool,R).slice(0,per(c))}),R)})}
+ startQuiz({key:"x"+ci,title:c.name+" exam",back:()=>cluster(ci),make:()=>shuffle(c.topics.flatMap(([id])=>{const t=TOPIC[id];if(!t)return[];const seen=new Set(),pool=LV.flatMap(l=>t.exams[l]?t.exams[l].make():[]).filter(q=>!seen.has(q.stem)&&seen.add(q.stem));return shuffle(pool,R).slice(0,per(c))}),R)})}
 function topic(ci,ti){
  Q=null;const [id,name]=REG[ci].topics[ti],t=TOPIC[id];
  $.innerHTML=`${btn("← "+REG[ci].name,`cluster(${ci})`)}<h1 style="margin-top:12px">${name}</h1><div class="warn">Draft lessons, pending review by a licensed RT or instructor.</div>
